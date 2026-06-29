@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Aniversário, João Pedro! - Nível 21</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'MedievalSharp', cursive;
+            background-color: #09090b; /* Zinc 950 */
+            color: #fef08a; /* Yellow 200 */
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Classes utilitárias para as transições de cena */
+        .scene {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .scene.active {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        .scene.exit {
+            opacity: 0;
+            transform: scale(1.05);
+        }
+
+        /* Efeitos do D20 */
+        .d20-container {
+            width: 150px;
+            height: 150px;
+            position: relative;
+        }
+
+        .d20-svg {
+            width: 100%;
+            height: 100%;
+            fill: #18181b;
+            stroke: #fbbf24;
+            stroke-width: 2;
+            filter: drop-shadow(0 0 15px rgba(251, 191, 36, 0.5));
+        }
+
+        @keyframes roll {
+            0% { transform: rotate(0deg) translateY(0); }
+            25% { transform: rotate(180deg) translateY(-20px); }
+            50% { transform: rotate(360deg) translateY(0); }
+            75% { transform: rotate(540deg) translateY(-10px); }
+            100% { transform: rotate(720deg) translateY(0); }
+        }
+
+        .rolling {
+            animation: roll 2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .crit-text {
+            animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            text-shadow: 0 0 20px rgba(239, 68, 68, 0.8);
+        }
+
+        .glow-text {
+            text-shadow: 0 0 15px rgba(251, 191, 36, 0.6), 0 0 30px rgba(251, 191, 36, 0.4);
+        }
+
+        /* Efeito de partículas de fundo no level up */
+        .particles {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(251, 191, 36, 0.15) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 2s;
+        }
+        
+        .particles.active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative">
+
+    <!-- Fundo base de "Taverna/Dungeon" -->
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-zinc-800 via-zinc-950 to-black z-0"></div>
+    <div id="particles" class="particles z-0"></div>
+
+    <!-- Interface Principal -->
+    <div class="relative z-10 w-full h-full flex flex-col items-center justify-center">
+        
+        <!-- Botão de Início (Necessário para ativar áudio em navegadores) -->
+        <button id="start-btn" class="px-8 py-4 bg-zinc-800 border-2 border-yellow-500 text-yellow-400 text-2xl rounded hover:bg-zinc-700 hover:scale-105 transition-all shadow-[0_0_15px_rgba(251,191,36,0.4)] cursor-pointer">
+            ▶ Iniciar Campanha
+        </button>
+
+        <!-- CENA 1: Intro -->
+        <div id="scene-1" class="scene">
+            <h1 class="text-4xl md:text-6xl text-gray-300 drop-shadow-lg">
+                O Mestre pigarreia e ajusta o escudo...
+            </h1>
+        </div>
+
+        <!-- CENA 2: Desafio -->
+        <div id="scene-2" class="scene">
+            <h1 class="text-4xl md:text-5xl text-gray-300 max-w-3xl leading-relaxed">
+                "Você sobreviveu a mais um ano inteiro de aventuras."
+            </h1>
+            <p class="text-2xl mt-6 text-yellow-600">
+                Role os dados para descobrir seu destino.
+            </p>
+        </div>
+
+        <!-- CENA 3: Rolagem do D20 -->
+        <div id="scene-3" class="scene">
+            <div class="d20-container" id="d20-container">
+                <svg viewBox="0 0 100 100" class="d20-svg">
+                    <!-- Geometria de um icosaedro 2D -->
+                    <polygon points="50,5 90,25 90,75 50,95 10,75 10,25" />
+                    <polygon points="50,5 90,25 50,45" />
+                    <polygon points="50,5 10,25 50,45" />
+                    <polygon points="10,25 50,45 10,75" />
+                    <polygon points="90,25 50,45 90,75" />
+                    <polygon points="50,95 10,75 50,45" />
+                    <polygon points="50,95 90,75 50,45" />
+                    
+                    <!-- Número do dado (escondido inicialmente) -->
+                    <text id="d20-number" x="50" y="62" font-size="28" fill="#fbbf24" text-anchor="middle" class="hidden glow-text">20</text>
+                </svg>
+            </div>
+            <h2 id="crit-msg" class="hidden text-5xl md:text-7xl text-red-500 mt-8 font-bold tracking-widest crit-text">
+                ACERTO CRÍTICO!
+            </h2>
+        </div>
+
+        <!-- CENA 4: Level UP -->
+        <div id="scene-4" class="scene">
+            <p class="text-xl md:text-2xl text-gray-400 mb-2 tracking-widest">SISTEMA:</p>
+            <h1 class="text-5xl md:text-7xl text-yellow-400 mb-6 glow-text text-center">
+                JOÃO PEDRO<br>ALCANÇOU O NÍVEL 21!
+            </h1>
+        </div>
+
+        <!-- CENA 5: Status Final -->
+        <div id="scene-5" class="scene">
+            <h1 class="text-5xl text-yellow-400 glow-text mb-8">Feliz Aniversário, João Pedro!</h1>
+            
+            <div class="bg-zinc-900 border border-yellow-600/50 p-6 rounded-lg shadow-[0_0_20px_rgba(251,191,36,0.2)] text-left max-w-xl w-full">
+                <h3 class="text-2xl text-yellow-500 border-b border-yellow-600/30 pb-2 mb-4">
+                    Resumo do Personagem Atualizado
+                </h3>
+                <ul class="text-xl text-gray-300 space-y-3">
+                    <li><span class="text-red-400 font-bold">FOR (Força):</span> +1 <span class="text-sm text-gray-500">(Ficando mais velho e forte)</span></li>
+                    <li><span class="text-blue-400 font-bold">SAB (Sabedoria):</span> +2 <span class="text-sm text-gray-500">(A maturidade dos 21)</span></li>
+                    <li><span class="text-purple-400 font-bold">CAR (Carisma):</span> +5 <span class="text-sm text-gray-500">(O charme do aniversariante)</span></li>
+                </ul>
+                <div class="mt-6 pt-4 border-t border-yellow-600/30">
+                    <p class="text-yellow-200 text-lg text-center">
+                        "Que sua próxima campanha seja cheia de loot épico, rolagens com vantagem e aventuras inesquecíveis ao lado da sua party!"
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Sistema de Áudio Sintetizado (Para não depender de arquivos externos)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type, startTime, duration, vol = 0.5) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start(startTime);
+            gain.gain.setValueAtTime(0, startTime);
+            gain.gain.linearRampToValueAtTime(vol, startTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+            osc.stop(startTime + duration);
+        }
+
+        function playDiceSound() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            // Som rápido parecendo dados batendo
+            for(let i=0; i<8; i++) {
+                let time = now + (i * 0.15) + (Math.random() * 0.05);
+                playTone(150 + Math.random() * 100, 'square', time, 0.1, 0.3);
+            }
+        }
+
+        function playCritSound() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            playTone(880, 'triangle', now, 0.5, 0.8);
+            playTone(1108, 'triangle', now + 0.1, 0.5, 0.8);
+        }
+
+        function playLevelUpSound() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            // Arpejo clássico de Level Up (Estilo Final Fantasy / RPG Clássico)
+            const notes = [440, 554.37, 659.25, 880, 659.25, 880, 1108.73, 1318.51];
+            notes.forEach((freq, index) => {
+                let time = now + (index * 0.12);
+                let duration = (index === notes.length - 1) ? 1.5 : 0.3;
+                playTone(freq, 'square', time, duration, 0.2);
+                playTone(freq, 'sine', time, duration, 0.4); // camada dupla para ficar mais "mágico"
+            });
+        }
+
+        // Sistema de Controle de Cena / Timeline do Vídeo
+        const scenes = {
+            scene1: document.getElementById('scene-1'),
+            scene2: document.getElementById('scene-2'),
+            scene3: document.getElementById('scene-3'),
+            scene4: document.getElementById('scene-4'),
+            scene5: document.getElementById('scene-5'),
+        };
+
+        function showScene(sceneEl) {
+            sceneEl.classList.remove('exit');
+            sceneEl.classList.add('active');
+        }
+
+        function hideScene(sceneEl) {
+            sceneEl.classList.remove('active');
+            sceneEl.classList.add('exit');
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            // Inicializa áudio e esconde botão
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('start-btn').classList.add('hidden');
+
+            // Timeline da Animação (em milissegundos)
+            
+            // 0.5s - Intro Mestre
+            setTimeout(() => showScene(scenes.scene1), 500);
+            
+            // 4.0s - Fim Intro
+            setTimeout(() => hideScene(scenes.scene1), 4000);
+
+            // 5.0s - Desafio / Dados
+            setTimeout(() => showScene(scenes.scene2), 5000);
+
+            // 8.5s - Fim Desafio
+            setTimeout(() => hideScene(scenes.scene2), 8500);
+
+            // 9.5s - Rolagem D20
+            setTimeout(() => {
+                showScene(scenes.scene3);
+                const d20 = document.getElementById('d20-container');
+                d20.classList.add('rolling');
+                playDiceSound();
+            }, 9500);
+
+            // 11.5s - Fim Rolagem e Acerto Crítico
+            setTimeout(() => {
+                document.getElementById('d20-number').classList.remove('hidden');
+                document.getElementById('crit-msg').classList.remove('hidden');
+                playCritSound();
+            }, 11500);
+
+            // 14.0s - Fim da cena do dado
+            setTimeout(() => hideScene(scenes.scene3), 14000);
+
+            // 15.0s - TELA DE LEVEL UP
+            setTimeout(() => {
+                document.getElementById('particles').classList.add('active');
+                showScene(scenes.scene4);
+                playLevelUpSound();
+            }, 15000);
+
+            // 19.5s - Fim da tela de Nível
+            setTimeout(() => hideScene(scenes.scene4), 19500);
+
+            // 20.5s - Tela final de Status e Parabéns (fica na tela)
+            setTimeout(() => showScene(scenes.scene5), 20500);
+        });
+    </script>
+</body>
+</html>
